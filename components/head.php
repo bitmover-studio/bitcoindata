@@ -60,6 +60,7 @@ require_once __DIR__ . '/breadcrumbs.php';
 bd_start_schema_render();
 ?>
 <script src="<?= $base ?>components/footer.js?v=2.02" defer></script>
+<script src="<?= $base ?>components/outbound-utm.js?v=1.00" defer></script>
 
 <script async defer src="https://bitcoindata.science/api/simple.php/proxy.js" data-collect-dnt="true"></script>
 <script async src="https://bitcoindata.science/api/simple.php/auto-events.js" data-collect="outbound,emails"
