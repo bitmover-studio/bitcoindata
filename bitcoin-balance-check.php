@@ -76,10 +76,10 @@
                }
             }, {
                "@type": "Question",
-               "name": "Is my Bitcoin address data stored on any server?",
+               "name": "Is my Bitcoin address data stored?",
                "acceptedAnswer": {
                   "@type": "Answer",
-                  "text": "No. Your addresses are only cached locally in your browser's storage for convenience. No address data is stored on any server. The tool queries blockchain data directly and all processing happens client-side."
+                  "text": "Bitcoindata do not store your Bitcoin address data. Your addresses are only cached locally in your browser's storage for convenience. No address data is stored on any server. However, the tool queries blockchain data from mempool.space to fetch balances, this service may log your IP address when you check balances."
                }
             }, {
                "@type": "Question",
@@ -261,7 +261,7 @@
          </div>
 
       </div>
-      <p id="source" class="small text-muted text-end">Data from mempool.space and Coindesk.</p>
+      <p id="source" class="small text-muted text-end">Data from mempool.space</p>
 
       <div id="balances" class="mt-4">
       </div>
