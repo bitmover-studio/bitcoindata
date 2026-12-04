@@ -3,13 +3,22 @@
 var usdPrice = 0;
 var rates = {};
 var symbols = [];
-var fselect = document.getElementById("selEbank").options[selEbank.selectedIndex].text;
-var inputUSD = document.getElementById("inputUSD");
+var fiatData = null;
 var select = document.getElementById('selEbank');
+var fselect = select.options[select.selectedIndex]?.text || select.value;
+var inputUSD = document.getElementById("inputUSD");
+
+function getRequestedCurrency() {
+	if (!window.location.search) return null;
+	const params = new URLSearchParams(window.location.search);
+	const paramVal = params.get('f') || params.get('c') || params.get('currency') || window.location.search.substring(3);
+	return paramVal ? paramVal.toUpperCase() : null;
+}
 
 async function unitConverter(source, valNum) {
 	valNum = parseFloat(valNum);
-	fselect = document.getElementById("selEbank").options[selEbank.selectedIndex].text;
+	const selEl = document.getElementById("selEbank");
+	fselect = selEl.options[selEl.selectedIndex]?.text || selEl.value;
 	var inputBTC = document.getElementById("inputBTC");
 	var inputcBTC = document.getElementById("inputcBTC");
 	var inputmBTC = document.getElementById("inputmBTC");
@@ -114,14 +123,16 @@ async function unitConverter(source, valNum) {
 	}
 
   try {
-    const response = await fetch('./data/fiat.json');
-    const data = await response.json();
+    if (!fiatData) {
+      const response = await fetch('./data/fiat.json');
+      fiatData = await response.json();
+    }
 
     const selectElement = document.getElementById("selEbank");
     const currencyCode = selectElement.value;
 
     // Find the full currency name in the JSON data
-    const currencyName = data.currencies[currencyCode];
+    const currencyName = fiatData.currencies[currencyCode];
 
     // Get the two-letter country code for the flag URL (e.g., "ARS" -> "ar")
     const countryCode = currencyCode.slice(0, 2).toLowerCase();
@@ -130,7 +141,9 @@ async function unitConverter(source, valNum) {
       document.getElementById('fcurrency').innerHTML =
         `<span class='me-2'>${currencyName}</span>
          <img alt="${currencyName}" class='mr-2 ml-1' src='https://flagcdn.com/h20/${countryCode}.png' width='26' height='20'>`;
-    } 
+    } else if (currencyCode) {
+      document.getElementById('fcurrency').innerHTML = `<span class='me-2'>${currencyCode}</span>`;
+    }
   } catch (error) {
     console.error("Failed to load currency data:", error);
   }
@@ -151,8 +164,8 @@ async function getBtcPrice() {
 			console.warn('Coingecko API failed - ' + error)
 			const response = await fetch("https://api.binance.com/api/v3/ticker/24hr?symbol=BTCUSDT");
 			const data = await response.json();
+			usdPrice = parseFloat(data.lastPrice);
 			document.title = usdPrice.toLocaleString('en-US', { style: 'currency', currency: 'USD', currencyDisplay: 'code' }) + " - Bitcoin Units Converter";
-			usdPrice = data.lastPrice;
 			unitConverter(inputBTC.id, inputBTC.value);
 			return usdPrice;
 		}
@@ -162,8 +175,12 @@ async function getBtcPrice() {
 	}
 };
 
-if (window.location.search) { document.getElementById('selEbank').value = window.location.search.substring(3).toUpperCase(); }
-else { document.getElementById('selEbank').value = "EUR" }
+const initialCurrency = getRequestedCurrency();
+if (initialCurrency && Array.from(select.options).some(opt => opt.value === initialCurrency)) {
+	select.value = initialCurrency;
+} else {
+	select.value = "EUR";
+}
 
 async function getRates() {
 	try {
@@ -174,11 +191,11 @@ async function getRates() {
 		}
 		delete rates.BTC
 
-		// Feeding data to accordion //
+		// Feeding data to accordion (if elements exist) //
 		let nFiat = document.getElementById("nfiat");
 		let listSymbols = document.getElementById("listSymbols");
-		nFiat.innerText = Object.keys(rates).length;
-		listSymbols.innerHTML = Object.keys(rates).join(", ");
+		if (nFiat) nFiat.innerText = Object.keys(rates).length;
+		if (listSymbols) listSymbols.innerHTML = Object.keys(rates).join(", ");
 		symbols = Object.keys(rates);
 
 		// Feeding data to select //
@@ -188,8 +205,8 @@ async function getRates() {
 			${symbols.map(i => `
 			<option>${i}</option>`).join('')}
 	 	`
-		if (window.location.search) { document.getElementById('selEbank').value = window.location.search.substring(3).toUpperCase(); }
-		else { document.getElementById('selEbank').value = "EUR" }
+		const requestedCurrency = getRequestedCurrency();
+		selectOptions.value = (requestedCurrency && rates[requestedCurrency]) ? requestedCurrency : "EUR";
 
 		unitConverter(inputBTC.id, inputBTC.value);
 		return rates;
@@ -200,11 +217,12 @@ async function getRates() {
 }
 
 function handleClick(event) {
-	let fselect = document.getElementById("selEbank").options[selEbank.selectedIndex].text;
-	if (select.selectedIndex > 0) {
-		fselect = document.getElementById("selEbank").options[selEbank.selectedIndex].text;
+	const selEl = document.getElementById("selEbank");
+	let fselect = selEl.options[selEl.selectedIndex]?.text || selEl.value;
+	const usdVal = parseFloat(document.getElementById("inputUSD").value);
+	if (!isNaN(usdVal) && rates[fselect] !== undefined) {
+		document.getElementById('inputEbank').value = (usdVal * parseFloat(rates[fselect])).toFixed(2);
 	}
-	document.getElementById('inputEbank').value = (parseFloat(document.getElementById("inputUSD").value) * parseFloat(rates[fselect])).toFixed(2);
 }
 select.addEventListener('click', handleClick);
 
